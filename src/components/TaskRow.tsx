@@ -1,4 +1,4 @@
-import { memo, useMemo } from "react";
+import React from "react";
 import type { Track } from "../types/track";
 import { TableCell } from "./TableCell";
 
@@ -13,51 +13,44 @@ interface TaskRowProps {
   onDeleteTrack: (e: React.MouseEvent, trackId: string) => void;
 }
 
-export const TaskRow = memo<TaskRowProps>(
-  ({
-    task,
-    visibleDays,
-    tracks,
-    selectedMonth,
-    selectedYear,
-    onCellClick,
-    onUpdateTrack,
-    onDeleteTrack,
-  }) => {
-    // Мемоізація підсумкових годин по даній тасці
-    const taskTotal = useMemo(() => {
-      return tracks
-        .filter((track) => {
-          const trackDate = new Date(track.date);
-          return (
-            trackDate.getMonth() === selectedMonth &&
-            trackDate.getFullYear() === selectedYear &&
-            track.task === task
-          );
-        })
-        .reduce((sum, track) => sum + track.hours, 0);
-    }, [tracks, selectedMonth, selectedYear, task]);
+export const TaskRow: React.FC<TaskRowProps> = ({
+  task,
+  visibleDays,
+  tracks,
+  selectedMonth,
+  selectedYear,
+  onCellClick,
+  onUpdateTrack,
+  onDeleteTrack,
+}) => {
+  const taskTotal = tracks
+    .filter((track) => {
+      const trackDate = new Date(track.date);
+      return (
+        trackDate.getMonth() === selectedMonth &&
+        trackDate.getFullYear() === selectedYear &&
+        track.task === task
+      );
+    })
+    .reduce((sum, track) => sum + track.hours, 0);
 
-    return (
-      <tr>
-        <td>{task}</td>
-        {visibleDays.map((day) => (
-          <TableCell
-            key={`${day}-${task}`}
-            day={day}
-            task={task}
-            tracks={tracks}
-            selectedMonth={selectedMonth}
-            selectedYear={selectedYear}
-            onCellClick={onCellClick}
-            onUpdateTrack={onUpdateTrack}
-            onDeleteTrack={onDeleteTrack}
-          />
-        ))}
-        <td>{taskTotal}</td>
-      </tr>
-    );
-  },
-);
-
-TaskRow.displayName = "TaskRow";
+  return (
+    <tr>
+      <td>{task}</td>
+      {visibleDays.map((day) => (
+        <TableCell
+          key={`${day}-${task}`}
+          day={day}
+          task={task}
+          tracks={tracks}
+          selectedMonth={selectedMonth}
+          selectedYear={selectedYear}
+          onCellClick={onCellClick}
+          onUpdateTrack={onUpdateTrack}
+          onDeleteTrack={onDeleteTrack}
+        />
+      ))}
+      <td>{taskTotal}</td>
+    </tr>
+  );
+};

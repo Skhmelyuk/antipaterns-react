@@ -1,10 +1,25 @@
-import { useEffect, useState, useRef, useCallback, useMemo } from "react";
+import { useEffect, useState, useRef } from "react";
 import { nanoid } from "nanoid";
 import type { Track, FormData } from "./types/track";
 import { HeaderControls } from "./components/HeaderControls";
 import { TrackerTable } from "./components/TrackerTable";
 import { TrackModal } from "./components/TrackModal";
 import styles from "./App.module.css";
+
+const months = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
 
 const App = () => {
   const [tracks, setTracks] = useState<Track[]>([]);
@@ -27,38 +42,9 @@ const App = () => {
   const tableContainerRef = useRef<HTMLDivElement>(null);
   const currentDayRef = useRef<HTMLTableCellElement>(null);
 
-  // Мемоізація списку місяців
-  const months = useMemo(
-    () => [
-      "January",
-      "February",
-      "March",
-      "April",
-      "May",
-      "June",
-      "July",
-      "August",
-      "September",
-      "October",
-      "November",
-      "December",
-    ],
-    [],
-  );
-
-  const fetchTracks = useCallback(async () => {
-    try {
-      const response = await fetch("http://localhost:3000/tracks");
-      const data = await response.json();
-      setTracks(data);
-    } catch (error) {
-      console.error("Error fetching tracks:", error);
-    }
-  }, []);
-
   useEffect(() => {
     fetchTracks();
-  }, [selectedMonth, selectedYear, fetchTracks]);
+  }, [selectedMonth, selectedYear]);
 
   useEffect(() => {
     if (selectedCell) {
@@ -95,169 +81,153 @@ const App = () => {
     }
   }, [selectedMonth, selectedYear, hideWeekends]);
 
-  const isWeekend = useCallback(
-    (day: number) => {
-      const date = new Date(selectedYear, selectedMonth, day);
-      return date.getDay() === 0 || date.getDay() === 6;
-    },
-    [selectedYear, selectedMonth],
-  );
+  const fetchTracks = async () => {
+    try {
+      const response = await fetch("http://localhost:3000/tracks");
+      const data = await response.json();
+      setTracks(data);
+    } catch (error) {
+      console.error("Error fetching tracks:", error);
+    }
+  };
 
-  const getDaysInMonth = useCallback(() => {
+  const isWeekend = (day: number) => {
+    const date = new Date(selectedYear, selectedMonth, day);
+    return date.getDay() === 0 || date.getDay() === 6;
+  };
+
+  const getDaysInMonth = () => {
     return new Date(selectedYear, selectedMonth + 1, 0).getDate();
-  }, [selectedYear, selectedMonth]);
+  };
 
-  // Бездумна мемоізація visibleDays
-  const visibleDays = useMemo(() => {
+  const getVisibleDays = () => {
     const days = Array.from({ length: getDaysInMonth() }, (_, i) => i + 1);
     return hideWeekends ? days.filter((day) => !isWeekend(day)) : days;
-  }, [getDaysInMonth, hideWeekends, isWeekend]);
+  };
 
-  const getWeekday = useCallback(
-    (day: number) => {
-      const date = new Date(selectedYear, selectedMonth, day);
-      return date.toLocaleDateString("en-US", { weekday: "short" });
-    },
-    [selectedYear, selectedMonth],
-  );
+  const getWeekday = (day: number) => {
+    const date = new Date(selectedYear, selectedMonth, day);
+    return date.toLocaleDateString("en-US", { weekday: "short" });
+  };
 
-  const handleMonthChange = useCallback((month: number) => {
-    setSelectedMonth(month);
-  }, []);
-
-  const handleYearChange = useCallback((year: number) => {
-    setSelectedYear(year);
-  }, []);
-
-  const handleHideWeekendsChange = useCallback((hide: boolean) => {
-    setHideWeekends(hide);
-  }, []);
-
-  const handleCellClick = useCallback((day: number, task: string) => {
+  const handleCellClick = (day: number, task: string) => {
     setSelectedTrack(null);
     setSelectedCell({ day, task });
     setIsModalOpen(true);
-  }, []);
+  };
 
-  const handleUpdateTrack = useCallback(
-    (e: React.MouseEvent, track: Track) => {
-      e.stopPropagation();
-      setSelectedCell(null);
-      setSelectedTrack(track);
-      setFormData({
-        name: track.name,
-        task: track.task,
-        hours: track.hours,
-        date: track.date,
+  const handleUpdateTrack = (e: React.MouseEvent, track: Track) => {
+    e.stopPropagation();
+    setSelectedCell(null);
+    setSelectedTrack(track);
+    setFormData({
+      name: track.name,
+      task: track.task,
+      hours: track.hours,
+      date: track.date,
+    });
+    setIsModalOpen(true);
+  };
+
+  const handleDeleteTrack = async (e: React.MouseEvent, trackId: string) => {
+    e.stopPropagation();
+    if (!window.confirm("Are you sure you want to delete this track?")) {
+      return;
+    }
+    try {
+      const response = await fetch(`http://localhost:3000/tracks/${trackId}`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
       });
-      setIsModalOpen(true);
-    },
-    [],
-  );
-
-  const handleDeleteTrack = useCallback(
-    async (e: React.MouseEvent, trackId: string) => {
-      e.stopPropagation();
-      if (!window.confirm("Are you sure you want to delete this track?")) {
-        return;
+      if (response.ok) {
+        fetchTracks();
       }
-      try {
-        const response = await fetch(
-          `http://localhost:3000/tracks/${trackId}`,
-          {
-            method: "DELETE",
-            headers: { "Content-Type": "application/json" },
-          },
-        );
-        if (response.ok) {
-          fetchTracks();
-        }
-      } catch (error) {
-        console.error("Error deleting track:", error);
+    } catch (error) {
+      console.error("Error deleting track:", error);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const method = selectedTrack ? "PUT" : "POST";
+      const url = selectedTrack
+        ? `http://localhost:3000/tracks/${selectedTrack.id}`
+        : "http://localhost:3000/tracks";
+
+      const body = {
+        ...formData,
+        id: selectedTrack?.id || nanoid(),
+      };
+
+      const response = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+
+      if (response.ok) {
+        fetchTracks();
+        setIsModalOpen(false);
+        setSelectedTrack(null);
       }
-    },
-    [fetchTracks],
-  );
+    } catch (error) {
+      console.error("Error saving track:", error);
+    }
+  };
 
-  const handleSubmit = useCallback(
-    async (e: React.FormEvent) => {
-      e.preventDefault();
-      try {
-        const method = selectedTrack ? "PUT" : "POST";
-        const url = selectedTrack
-          ? `http://localhost:3000/tracks/${selectedTrack.id}`
-          : "http://localhost:3000/tracks";
+  const handleInputChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
+  ) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: name === "hours" ? parseFloat(value) || 0 : value,
+    }));
+  };
 
-        const body = {
-          ...formData,
-          id: selectedTrack?.id || nanoid(),
-        };
+  const handleOpenModal = () => {
+    setSelectedTrack(null);
+    setSelectedCell(null);
+    setFormData({
+      name: "",
+      task: "",
+      hours: 0,
+      date: new Date().toISOString().split("T")[0],
+    });
+    setIsModalOpen(true);
+  };
 
-        const response = await fetch(url, {
-          method,
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        });
-
-        if (response.ok) {
-          fetchTracks();
-          setIsModalOpen(false);
-          setSelectedTrack(null);
-        }
-      } catch (error) {
-        console.error("Error saving track:", error);
-      }
-    },
-    [selectedTrack, formData, fetchTracks],
-  );
-
-  const handleInputChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-      const { name, value } = e.target;
-      setFormData((prev) => ({
-        ...prev,
-        [name]: name === "hours" ? parseFloat(value) || 0 : value,
-      }));
-    },
-    [],
-  );
-
-  const handleCloseModal = useCallback(() => {
+  const handleCloseModal = () => {
     setIsModalOpen(false);
     setSelectedTrack(null);
     setSelectedCell(null);
-  }, []);
+  };
 
   return (
     <div className={styles.container}>
-      {/* ⚠️ ПРОБЛЕМА: Інлайн-функція () => setIsModalOpen(true) та інлайн-об'єкт config={{ theme: "light" }} 
-          ПОВНІСТЮ ЛАМАЮТЬ React.memo(HeaderControls)! При кожному рендері App створюються нові посилання,
-          і React.memo даремно витрачає процесорний час на порівняння! */}
       <HeaderControls
         selectedMonth={selectedMonth}
-        onMonthChange={handleMonthChange}
+        onMonthChange={setSelectedMonth}
         selectedYear={selectedYear}
-        onYearChange={handleYearChange}
+        onYearChange={setSelectedYear}
         hideWeekends={hideWeekends}
-        onHideWeekendsChange={handleHideWeekendsChange}
+        onHideWeekendsChange={setHideWeekends}
         months={months}
-        onOpenModal={() => setIsModalOpen(true)}
-        config={{ theme: "light" }}
+        onOpenModal={handleOpenModal}
       />
 
-      {/* ⚠️ ПРОБЛЕМА: styleConfig={{ padding: 10 }} — інлайн об'єкт ламає React.memo(TrackerTable)! */}
       <TrackerTable
         tracks={tracks}
         selectedMonth={selectedMonth}
         selectedYear={selectedYear}
-        visibleDays={visibleDays}
+        visibleDays={getVisibleDays()}
         tableContainerRef={tableContainerRef}
         currentDayRef={currentDayRef}
         getWeekday={getWeekday}
         onCellClick={handleCellClick}
         onUpdateTrack={handleUpdateTrack}
         onDeleteTrack={handleDeleteTrack}
-        styleConfig={{ padding: 10 }}
       />
 
       <TrackModal

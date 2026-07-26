@@ -1,4 +1,4 @@
-import { memo, useMemo } from "react";
+import React from "react";
 import type { Track } from "../types/track";
 import { TaskRow } from "./TaskRow";
 
@@ -12,82 +12,62 @@ interface TableBodyProps {
   onDeleteTrack: (e: React.MouseEvent, trackId: string) => void;
 }
 
-export const TableBody = memo<TableBodyProps>(
-  ({
-    tracks,
-    visibleDays,
-    selectedMonth,
-    selectedYear,
-    onCellClick,
-    onUpdateTrack,
-    onDeleteTrack,
-  }) => {
-    // Мемоізація унікальних задач
-    const uniqueTasks = useMemo(() => {
-      const monthTracks = tracks.filter((track) => {
+export const TableBody: React.FC<TableBodyProps> = ({
+  tracks,
+  visibleDays,
+  selectedMonth,
+  selectedYear,
+  onCellClick,
+  onUpdateTrack,
+  onDeleteTrack,
+}) => {
+  const monthTracks = tracks.filter((track) => {
+    const trackDate = new Date(track.date);
+    return (
+      trackDate.getMonth() === selectedMonth &&
+      trackDate.getFullYear() === selectedYear
+    );
+  });
+
+  const uniqueTasks = [...new Set(monthTracks.map((track) => track.task))];
+
+  const getDayTotal = (day: number) => {
+    return tracks
+      .filter((track) => {
         const trackDate = new Date(track.date);
         return (
+          trackDate.getDate() === day &&
           trackDate.getMonth() === selectedMonth &&
           trackDate.getFullYear() === selectedYear
         );
-      });
-      return [...new Set(monthTracks.map((track) => track.task))];
-    }, [tracks, selectedMonth, selectedYear]);
+      })
+      .reduce((sum, track) => sum + track.hours, 0);
+  };
 
-    // Мемоізація денних сум
-    const dayTotals = useMemo(() => {
-      return visibleDays.map((day) => {
-        return tracks
-          .filter((track) => {
-            const trackDate = new Date(track.date);
-            return (
-              trackDate.getDate() === day &&
-              trackDate.getMonth() === selectedMonth &&
-              trackDate.getFullYear() === selectedYear
-            );
-          })
-          .reduce((sum, track) => sum + track.hours, 0);
-      });
-    }, [visibleDays, tracks, selectedMonth, selectedYear]);
+  const monthTotal = monthTracks.reduce((sum, track) => sum + track.hours, 0);
 
-    // Мемоізація місячного підсумку
-    const monthTotal = useMemo(() => {
-      return tracks
-        .filter((track) => {
-          const trackDate = new Date(track.date);
-          return (
-            trackDate.getMonth() === selectedMonth &&
-            trackDate.getFullYear() === selectedYear
-          );
-        })
-        .reduce((sum, track) => sum + track.hours, 0);
-    }, [tracks, selectedMonth, selectedYear]);
-
-    return (
-      <tbody>
-        {uniqueTasks.map((task) => (
-          <TaskRow
-            key={task}
-            task={task}
-            visibleDays={visibleDays}
-            tracks={tracks}
-            selectedMonth={selectedMonth}
-            selectedYear={selectedYear}
-            onCellClick={onCellClick}
-            onUpdateTrack={onUpdateTrack}
-            onDeleteTrack={onDeleteTrack}
-          />
+  return (
+    <tbody>
+      {uniqueTasks.map((task) => (
+        <TaskRow
+          key={task}
+          task={task}
+          visibleDays={visibleDays}
+          tracks={tracks}
+          selectedMonth={selectedMonth}
+          selectedYear={selectedYear}
+          onCellClick={onCellClick}
+          onUpdateTrack={onUpdateTrack}
+          onDeleteTrack={onDeleteTrack}
+        />
+      ))}
+      <tr>
+        <td>Total</td>
+        {visibleDays.map((day) => (
+          <td key={`total-${day}`}>{getDayTotal(day)}</td>
         ))}
-        <tr>
-          <td>Total</td>
-          {visibleDays.map((day, idx) => (
-            <td key={`total-${day}`}>{dayTotals[idx]}</td>
-          ))}
-          <td>{monthTotal}</td>
-        </tr>
-      </tbody>
-    );
-  },
-);
-
-TableBody.displayName = "TableBody";
+        <td>{monthTotal}</td>
+      </tr>
+    </tbody>
+  );
+};
