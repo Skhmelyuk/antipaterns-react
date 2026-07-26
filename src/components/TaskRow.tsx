@@ -1,28 +1,17 @@
 import React from "react";
-import type { Track } from "../types/track";
+import { useAppSelector } from "../store/hooks";
 import { TableCell } from "./TableCell";
 
 interface TaskRowProps {
   task: string;
   visibleDays: number[];
-  tracks: Track[];
-  selectedMonth: number;
-  selectedYear: number;
-  onCellClick: (day: number, task: string) => void;
-  onUpdateTrack: (e: React.MouseEvent, track: Track) => void;
-  onDeleteTrack: (e: React.MouseEvent, trackId: string) => void;
 }
 
-export const TaskRow: React.FC<TaskRowProps> = ({
-  task,
-  visibleDays,
-  tracks,
-  selectedMonth,
-  selectedYear,
-  onCellClick,
-  onUpdateTrack,
-  onDeleteTrack,
-}) => {
+export const TaskRow: React.FC<TaskRowProps> = ({ task, visibleDays }) => {
+  const { tracks, selectedMonth, selectedYear } = useAppSelector(
+    (state) => state.tracker,
+  );
+
   const getTaskTotal = (taskName: string) => {
     return tracks
       .filter((track) => {
@@ -40,17 +29,7 @@ export const TaskRow: React.FC<TaskRowProps> = ({
     <tr>
       <td>{task}</td>
       {visibleDays.map((day) => (
-        <TableCell
-          key={`${day}-${task}`}
-          day={day}
-          task={task}
-          tracks={tracks}
-          selectedMonth={selectedMonth}
-          selectedYear={selectedYear}
-          onCellClick={onCellClick}
-          onUpdateTrack={onUpdateTrack}
-          onDeleteTrack={onDeleteTrack}
-        />
+        <TableCell key={`${day}-${task}`} day={day} task={task} />
       ))}
       <td>{getTaskTotal(task)}</td>
     </tr>

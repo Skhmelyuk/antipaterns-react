@@ -1,36 +1,46 @@
 import React from "react";
+import { useAppDispatch, useAppSelector } from "../store/hooks";
+import {
+  setSelectedMonth,
+  setSelectedYear,
+  setHideWeekends,
+  openModalForNew,
+} from "../store/trackerSlice";
 import styles from "../App.module.css";
 
-interface HeaderControlsProps {
-  selectedMonth: number;
-  onMonthChange: (month: number) => void;
-  selectedYear: number;
-  onYearChange: (year: number) => void;
-  hideWeekends: boolean;
-  onHideWeekendsChange: (hide: boolean) => void;
-  months: string[];
-  onOpenModal: () => void;
-}
+const months = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
 
-export const HeaderControls: React.FC<HeaderControlsProps> = ({
-  selectedMonth,
-  onMonthChange,
-  selectedYear,
-  onYearChange,
-  hideWeekends,
-  onHideWeekendsChange,
-  months,
-  onOpenModal,
-}) => {
+export const HeaderControls: React.FC = () => {
+  const dispatch = useAppDispatch();
+  const { selectedMonth, selectedYear, hideWeekends } = useAppSelector(
+    (state) => state.tracker,
+  );
+
   return (
     <div className={styles.header}>
-      <button className={styles.button} onClick={onOpenModal}>
+      <button
+        className={styles.button}
+        onClick={() => dispatch(openModalForNew())}
+      >
         Add Track
       </button>
       <select
         className={styles.select}
         value={selectedMonth}
-        onChange={(e) => onMonthChange(parseInt(e.target.value))}
+        onChange={(e) => dispatch(setSelectedMonth(parseInt(e.target.value)))}
       >
         {months.map((month, index) => (
           <option key={month} value={index}>
@@ -41,7 +51,7 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({
       <select
         className={styles.select}
         value={selectedYear}
-        onChange={(e) => onYearChange(parseInt(e.target.value))}
+        onChange={(e) => dispatch(setSelectedYear(parseInt(e.target.value)))}
       >
         {Array.from({ length: 5 }, (_, i) => selectedYear - 2 + i).map(
           (year) => (
@@ -57,7 +67,7 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({
           id="hideWeekends"
           className={styles.checkbox}
           checked={hideWeekends}
-          onChange={(e) => onHideWeekendsChange(e.target.checked)}
+          onChange={(e) => dispatch(setHideWeekends(e.target.checked))}
         />
         <label htmlFor="hideWeekends" className={styles.checkboxLabel}>
           Hide Weekends

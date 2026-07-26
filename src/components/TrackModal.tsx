@@ -1,33 +1,42 @@
 import React from "react";
-import type { Track, FormData } from "../types/track";
+import { useAppDispatch, useAppSelector } from "../store/hooks";
+import {
+  closeModal,
+  setFormField,
+  saveTrackThunk,
+} from "../store/trackerSlice";
 import styles from "../App.module.css";
 
-interface TrackModalProps {
-  isOpen: boolean;
-  selectedTrack: Track | null;
-  formData: FormData;
-  onInputChange: (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
-  ) => void;
-  onSubmit: (e: React.FormEvent) => void;
-  onClose: () => void;
-}
+export const TrackModal: React.FC = () => {
+  const dispatch = useAppDispatch();
+  const { isModalOpen, selectedTrack, formData } = useAppSelector(
+    (state) => state.tracker,
+  );
 
-export const TrackModal: React.FC<TrackModalProps> = ({
-  isOpen,
-  selectedTrack,
-  formData,
-  onInputChange,
-  onSubmit,
-  onClose,
-}) => {
-  if (!isOpen) return null;
+  if (!isModalOpen) return null;
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    dispatch(saveTrackThunk());
+  };
+
+  const handleInputChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
+  ) => {
+    const { name, value } = e.target;
+    dispatch(
+      setFormField({
+        name,
+        value: name === "hours" ? parseFloat(value) || 0 : value,
+      }),
+    );
+  };
 
   return (
-    <div className={styles.modalOverlay} onClick={onClose}>
+    <div className={styles.modalOverlay} onClick={() => dispatch(closeModal())}>
       <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
         <h2>{selectedTrack ? "Edit Track" : "Add Track"}</h2>
-        <form onSubmit={onSubmit} className={styles.form}>
+        <form onSubmit={handleSubmit} className={styles.form}>
           <div className={styles.formGroup}>
             <label htmlFor="name">Name:</label>
             <input
@@ -35,7 +44,7 @@ export const TrackModal: React.FC<TrackModalProps> = ({
               id="name"
               name="name"
               value={formData.name}
-              onChange={onInputChange}
+              onChange={handleInputChange}
               required
             />
           </div>
@@ -47,7 +56,7 @@ export const TrackModal: React.FC<TrackModalProps> = ({
               id="task"
               name="task"
               value={formData.task}
-              onChange={onInputChange}
+              onChange={handleInputChange}
               required
             />
           </div>
@@ -59,7 +68,7 @@ export const TrackModal: React.FC<TrackModalProps> = ({
               id="hours"
               name="hours"
               value={formData.hours}
-              onChange={onInputChange}
+              onChange={handleInputChange}
               min="0"
               step="0.5"
               required
@@ -73,7 +82,7 @@ export const TrackModal: React.FC<TrackModalProps> = ({
               id="date"
               name="date"
               value={formData.date}
-              onChange={onInputChange}
+              onChange={handleInputChange}
               required
             />
           </div>
@@ -85,7 +94,7 @@ export const TrackModal: React.FC<TrackModalProps> = ({
             <button
               type="button"
               className={styles.button}
-              onClick={onClose}
+              onClick={() => dispatch(closeModal())}
               style={{ backgroundColor: "#6c757d" }}
             >
               Cancel

@@ -1,21 +1,22 @@
 import React from "react";
+import { useAppSelector } from "../store/hooks";
 import styles from "../App.module.css";
 
 interface TableHeaderProps {
   visibleDays: number[];
-  selectedMonth: number;
-  selectedYear: number;
   currentDayRef: React.RefObject<HTMLTableCellElement | null>;
   getWeekday: (day: number) => string;
 }
 
 export const TableHeader: React.FC<TableHeaderProps> = ({
   visibleDays,
-  selectedMonth,
-  selectedYear,
   currentDayRef,
   getWeekday,
 }) => {
+  const { selectedMonth, selectedYear } = useAppSelector(
+    (state) => state.tracker,
+  );
+
   return (
     <thead>
       <tr>
