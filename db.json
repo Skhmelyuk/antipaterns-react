@@ -1,0 +1,25 @@
+{
+  "tracks": [
+    {
+      "id": "1",
+      "name": "Task 1 Work",
+      "task": "Development",
+      "hours": 4,
+      "date": "2026-07-23"
+    },
+    {
+      "name": "Task 2 Work",
+      "task": "Testing",
+      "hours": 8,
+      "date": "2026-07-23",
+      "id": "2"
+    },
+    {
+      "id": "3",
+      "name": "Task 3 Work",
+      "task": "Design",
+      "hours": 3,
+      "date": "2026-07-25"
+    }
+  ]
+}
